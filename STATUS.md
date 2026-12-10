@@ -20,3 +20,7 @@ Verified December 10, 2026 (Docker, Ruby 3.3, PostgreSQL 16):
 - Java `make m3-integration` against e36b2b5 → both recovery drills pass (Java PR task4-ledger-migrations).
 
 Gotcha: a database created by the old initdb schema.sql fails the migration ("relation accounts already exists"). Recreate the stack with `docker compose -p flagshipday2ledger down -v`. The feed import WIP (PR 1) still requires the removed ledger.rb and will be ported in M2. Next: CI.
+
+## Day 4 · CI
+
+GitHub Actions (.github/workflows/ci.yml) has two jobs: **test** (`make test`) and **contract** (the existing Python checks against the Compose stack). First run on PR 3, December 10, 2026: both jobs passed (test 1m03s on a postgres:16 service container; contract 1m23s).
