@@ -24,3 +24,14 @@ Gotcha: a database created by the old initdb schema.sql fails the migration ("re
 ## Day 4 · CI
 
 GitHub Actions (.github/workflows/ci.yml) has two jobs: **test** (`make test`) and **contract** (the existing Python checks against the Compose stack). First run on PR 3, December 10, 2026: both jobs passed (test 1m03s on a postgres:16 service container; contract 1m23s).
+
+## Day 4 · M2 done: two feeds and a review queue
+
+Built from the WIP draft and aligned with SPEC.md: `feed_records` (UNIQUE feed, external_id) and `matches` (auto | review | rejected, with a reason). Both are append-only in PostgreSQL. The one exception is a queued review row, which a named reviewer can decide exactly once. Exact matches post through `LedgerPosting`, the same write path as the API, using deterministic UUIDv8 operation IDs, so a replayed import cannot double-post. Duplicates, partial settlements, reversals, lone records and field mismatches are queued with a reason. Reviewers can reject a whole reference or one source; a remaining exact pair then posts. They can also approve a reversal, which requires a posted original of the same amount that has not already been reversed. Rake tasks: `settlement:import`, `settlement:queue`, `settlement:review`.
+
+Verified December 10, 2026 (Docker, Ruby 3.3, PostgreSQL 16):
+- `make test` → `39 examples, 0 failures` (M1 + 13 M2 examples)
+- Fresh `make up`, then `make m1` → all pass. `make m2` → two imports produce the summary in fixtures/feeds/expected.json: 9 records, 2 auto records in 1 operation, 7 queued (duplicate 3, partial settlement 2, reversal 2), 0 unexplained. db/check_feeds.sql confirms this independently in SQL.
+- Java `make m3-integration` against 9f10280 → both recovery drills still pass.
+
+Not yet: a review-queue page (only rake and JSON so far), Solid Queue background import, and a counterpart that arrives in a later import (it is queued as "missing counterpart" and not re-paired). Next: M3 close and revise.

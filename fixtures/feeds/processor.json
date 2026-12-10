@@ -1,0 +1,34 @@
+[
+  {
+    "external_id": "P01",
+    "reference": "S-100",
+    "kind": "settlement",
+    "amount_cents": 1250,
+    "value_date": "2026-10-01",
+    "reverses": null
+  },
+  {
+    "external_id": "P02",
+    "reference": "S-200",
+    "kind": "settlement",
+    "amount_cents": 700,
+    "value_date": "2026-10-02",
+    "reverses": null
+  },
+  {
+    "external_id": "P03",
+    "reference": "S-300",
+    "kind": "settlement",
+    "amount_cents": 1000,
+    "value_date": "2026-10-03",
+    "reverses": null
+  },
+  {
+    "external_id": "P04",
+    "reference": "R-100",
+    "kind": "reversal",
+    "amount_cents": 1250,
+    "value_date": "2026-10-04",
+    "reverses": "S-100"
+  }
+]
