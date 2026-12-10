@@ -35,3 +35,18 @@ Verified December 10, 2026 (Docker, Ruby 3.3, PostgreSQL 16):
 - Java `make m3-integration` against 9f10280 → both recovery drills still pass.
 
 Not yet: a review-queue page (only rake and JSON so far), Solid Queue background import, and a counterpart that arrives in a later import (it is queued as "missing counterpart" and not re-paired). Next: M3 close and revise.
+
+## Day 4 · M3 done: close and revise
+
+Migration 3 adds `periods` (open → closing → closed, forward only), `close_reports` (version, supersedes_id, body jsonb, the exact issued bytes in body_text, and body_sha256 computed by trigger) and `close_report_members` (the exact operation membership). Reports and members are append-only. A revision must supersede the previous version of the same period, and body must equal body_text, both enforced in PostgreSQL. `PeriodClose.issue!` takes one REPEATABLE READ snapshot of the operations dated in the period and persists membership and the rendered bytes in the same transaction. Issuing again with unchanged membership is a no-op. Otherwise it writes v(n+1), which lists each added operation as an adjustment with its feed sources ("api" for API postings), the original operation it corrects, and its net per account, plus from/to/delta per changed balance. `close:verify` re-renders every version from its stored membership and compares bytes.
+
+Verified December 10, 2026 (Docker, Ruby 3.3, PostgreSQL 16):
+- `make test` → `44 examples, 0 failures` (5 new M3 examples).
+- Fresh `make up`, then `make m1 && make m2 && make m3`: all pass.
+  - v1 for 2026-10: 3 operations (S-100 and the two m1 API postings), CASH 3750.
+  - Late decisions: S-200 reject bank/B03, which posts the remaining pair, and an R-100 reversal approval.
+  - v2: 5 operations, CASH 3200. Adjustments are bank/B02 + processor/P02 (+700) and bank/B05 + processor/P04 (−1250, correcting the S-100 operation). The change of −550 equals the adjustment nets.
+  - Both versions re-render byte-identically, and db/check_close.sql passes.
+  - A second `make m3` is a no-op that still passes.
+
+Not yet: M4 (concurrent writes during close, cutoff strategy comparison). This close uses the snapshot strategy only.

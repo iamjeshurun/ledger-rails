@@ -1,5 +1,5 @@
 COMPOSE = docker compose -p flagshipday2ledger
-.PHONY: up m1 m2
+.PHONY: up m1 m2 m3
 up:
 	$(COMPOSE) up -d --build
 m1:
@@ -11,6 +11,11 @@ m2:
 	$(COMPOSE) exec -T ledger bin/rails settlement:import
 	$(COMPOSE) exec -T ledger bin/rails settlement:import
 	$(COMPOSE) exec -T db psql -U postgres -v ON_ERROR_STOP=1 < db/check_feeds.sql
+# Close 2026-10 (v1), apply late reviewer decisions, revise (v2); re-render both versions and check in SQL.
+m3:
+	$(COMPOSE) exec -T ledger bin/rails close:m3
+	$(COMPOSE) exec -T ledger bin/rails close:verify PERIOD=2026-10
+	$(COMPOSE) exec -T db psql -U postgres -v ON_ERROR_STOP=1 < db/check_close.sql
 
 # RSpec against a fresh PostgreSQL. Uses local Ruby 3.3+ and DATABASE_URL when available (CI);
 # otherwise builds the app image and runs it against a throwaway database.
