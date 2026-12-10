@@ -1,0 +1,6 @@
+external_id,reference,kind,amount_cents,value_date,reverses
+B01,S-100,settlement,1250,2026-10-01,
+B02,S-200,settlement,700,2026-10-02,
+B03,S-200,settlement,700,2026-10-02,
+B04,S-300,settlement,800,2026-10-03,
+B05,R-100,reversal,1250,2026-10-04,S-100
