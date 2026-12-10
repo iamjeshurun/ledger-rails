@@ -1,0 +1,13 @@
+# Disposable database plus the app image, for running RSpec without a local Ruby 3.3.
+services:
+  testdb:
+    image: postgres:16
+    environment: {POSTGRES_PASSWORD: local}
+    healthcheck: {test: ["CMD-SHELL","pg_isready -U postgres"], interval: 1s, timeout: 3s, retries: 30}
+  test:
+    build: .
+    environment:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:local@testdb/postgres
+    command: ["sh","-c","bin/rails db:migrate && bundle exec rspec"]
+    depends_on: {testdb: {condition: service_healthy}}
