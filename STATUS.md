@@ -20,3 +20,6 @@ Verified December 10, 2026 (Docker, Ruby 3.3, PostgreSQL 16):
 - Java `make m3-integration` against e36b2b5 → both recovery drills pass (Java PR task4-ledger-migrations).
 
 Gotcha: a database created by the old initdb schema.sql fails the migration ("relation accounts already exists"). Recreate the stack with `docker compose -p flagshipday2ledger down -v`. The feed import WIP (PR 1) still requires the removed ledger.rb and will be ported in M2. Next: CI.
+## Day 4 · M2 feed import (work in progress, unverified)
+
+Committed as-is in c213c48: settlement.rb (import, matching reasons, review queue, reject and approve-reversal actions), db/day4.sql (feed_records, resolutions, resolved_sources, close_reports, immutability triggers) and fixtures/feeds/bank.csv and processor.json. Nothing in this commit has been run. compose.yaml loads only db/schema.sql, the Makefile has no m2 target, and there are no tests. The table names differ from SPEC.md (resolutions and resolved_sources instead of matches; close_reports keyed by period and version with no periods table). Next: wire the schema, reconcile it with SPEC.md, and add `make m2` with expected auto and review counts.
