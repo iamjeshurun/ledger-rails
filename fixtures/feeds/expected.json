@@ -1,0 +1,10 @@
+{
+  "records": 9,
+  "auto_records": 2,
+  "auto_operations": 1,
+  "review_records": 7,
+  "review_reasons": {"duplicate": 3, "partial settlement": 2, "reversal": 2},
+  "approved_records": 0,
+  "rejected_records": 0,
+  "unexplained": 0
+}
