@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Settlement review</title></head>
+<body>
+<h1>Settlement review</h1>
+<% if flash[:notice] %><p role="status"><%= flash[:notice] %></p><% end %>
+<% if @error %><p role="alert"><%= @error %></p><% end %>
+<h2>Import bank and processor feeds</h2>
+<%= form_with url: review_import_path, multipart: true, local: true do |f| %>
+  <p><%= f.label :bank, "Bank CSV" %> <%= f.file_field :bank, accept: ".csv", required: true %></p>
+  <p><%= f.label :processor, "Processor JSON" %> <%= f.file_field :processor, accept: ".json", required: true %></p>
+  <%= f.submit "Queue import" %>
+<% end %>
+<h2>Open exceptions</h2>
+<% if @queue.empty? %><p>No open exceptions.</p><% end %>
+<% @queue.each_with_index do |item, index| %>
+  <section>
+    <h3><%= item.fetch(:reference) %></h3>
+    <p><%= item.fetch(:reason) %></p>
+    <ul><% item.fetch(:sources).each do |source| %><li><%= source %></li><% end %></ul>
+    <%= form_with url: review_decisions_path, local: true, namespace: "review_#{index}" do |f| %>
+      <%= f.hidden_field :reference, value: item.fetch(:reference) %>
+      <p><%= f.label :actor, "Reviewer name" %> <%= f.text_field :actor, required: true %></p>
+      <p><%= f.label :note, "Reason for decision" %> <%= f.text_field :note, required: true %></p>
+      <p><%= f.label :source, "Source to reject" %> <%= f.select :source, item.fetch(:sources), include_blank: "All sources" %></p>
+      <button name="decision" value="reject">Reject</button>
+      <% if item.fetch(:reason) == "reversal" %><button name="decision" value="approve-reversal">Approve reversal</button><% end %>
+    <% end %>
+  </section>
+<% end %>
+</body>
+</html>
