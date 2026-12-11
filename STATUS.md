@@ -67,3 +67,20 @@ Not yet: M4 (concurrent writes during close, cutoff strategy comparison). This c
 
 - `make test` — 51 examples, 0 failures using disposable PostgreSQL.
 - The request spec submits real multipart forms with route-specific CSRF tokens, verifies that the import is queued, starts a Solid Queue worker, checks the resulting partial settlement exception, and verifies the persisted reviewer decision. A missing upload enqueues no job.
+
+## M4 · timed cutoff comparison: done (December 11, 2026)
+
+`make m4 SEED=42 RUNS=10` → reports/cutoff.md and reports/cutoff.json. Each run replays CutoffScenario(42 + i): 40 postings over about 2 s, 6 of them held open for 200–800 ms, and a close at 1 s. Both strategies replay identical plans, each in a fresh period, on a throwaway PostgreSQL 16.
+
+| strategy | close s (median / max) | worst writer stall s (median / max) | ops in v1 | adjustments | unexplained |
+|---|---|---|---:|---:|---:|
+| snapshot | 0.089 / 1.455 | 0.068 / 2.052 | 165 | 235 | 0 |
+| lock | 0.533 / 0.813 | 0.478 / 0.838 | 196 | 204 | 0 |
+
+Reading:
+- **Lock** waits for in-flight postings: its typical close is about 6× slower and it stalls writers about half a second. In exchange, v1 captures 31 more operations across the 10 runs, so fewer adjustments are needed.
+- **Snapshot** closes immediately and pushes the in-flight postings into the revision.
+- Both had 0 unexplained differences, and v1 bytes were unchanged in every run.
+- Snapshot's worst case (1.46 s close, 2.05 s stall) is an outlier I have not explained yet; neither strategy takes the other's lock. It needs a repeat with per-step timing before it is claimed.
+
+The load average inside the Docker VM was 1.6–1.7. The Mac host was at 9–15 from other containers, so the timings are illustrative.
