@@ -12,8 +12,10 @@ module Settlement
   end
 
   def read_files(bank:, processor:)
+    records = JSON.parse(File.read(processor))
+    raise ArgumentError, "processor feed must be an array" unless records.is_a?(Array)
     CSV.read(bank, headers: true).map { |r| ["bank", r.to_h] } +
-      JSON.parse(File.read(processor)).map { |r| ["processor", r] }
+      records.map { |r| ["processor", r] }
   end
 
   # rows: [[feed, raw_hash], ...]. Idempotent: replaying identical rows changes nothing.

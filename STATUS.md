@@ -62,3 +62,8 @@ Not yet: M4 (concurrent writes during close, cutoff strategy comparison). This c
 - `CutoffScenario` builds a seeded workload (postings, some held open, one close), identical for both strategies.
 
 `make test` → `49 examples, 0 failures`. **Held:** the timed seeded comparison (`make m4 SEED=42` → reports/cutoff.md, with time to close and adjustment counts). It waits until the canary benchmark has finished, so the Mac's timings stay clean.
+
+## Review UI and Solid Queue imports
+
+- `make test` — 51 examples, 0 failures using disposable PostgreSQL.
+- The request spec submits real multipart forms with route-specific CSRF tokens, verifies that the import is queued, starts a Solid Queue worker, checks the resulting partial settlement exception, and verifies the persisted reviewer decision. A missing upload enqueues no job.
