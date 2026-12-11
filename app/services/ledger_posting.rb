@@ -20,6 +20,9 @@ class LedgerPosting
     codes = posting.account_codes
     raise ArgumentError, "unknown account" unless Account.where(code: codes).count == codes.length
     op = Operation.transaction(requires_new: true) do
+      # Writers hold the period's lock in shared mode until commit, so a "lock" close (M4) waits for
+      # every in-flight posting to its period and blocks new ones while it issues.
+      PeriodClose.lock_period_shared(posting.effective_date)
       created = Operation.create!(operation_id: posting.operation_id, currency: "USD",
         effective_date: posting.effective_date, request_digest: posting.digest)
       posting.entries.each { |entry| Entry.create!(entry.merge("operation_id" => posting.operation_id)) }

@@ -50,3 +50,15 @@ Verified December 10, 2026 (Docker, Ruby 3.3, PostgreSQL 16):
   - A second `make m3` is a no-op that still passes.
 
 Not yet: M4 (concurrent writes during close, cutoff strategy comparison). This close uses the snapshot strategy only.
+
+## M4 · closing under concurrent writes: code and seeded scenarios (timed comparison held)
+
+- **Two cutoff strategies in `PeriodClose.issue!(month, strategy:)`:**
+  - `:snapshot` (the default, from M3) issues from whatever is committed now. A posting still in flight lands in the next version as a traced adjustment.
+  - `:lock` takes the period's advisory lock exclusively before the REPEATABLE READ snapshot. Every posting holds that lock in shared mode until it commits, so the close waits for in-flight postings and holds off new ones.
+- **The SPEC interleaving, as RSpec:** hold a low-sequence posting open, commit a higher sequence, issue, then commit the first.
+  - Snapshot: v1 has only the higher sequence. v2 adds the low sequence as an adjustment, v1's bytes are unchanged, and 0 operations are unexplained.
+  - Lock: the close was still waiting 0.5 s later, then issued a complete v1 (both sequences). No revision was needed, and 0 are unexplained.
+- `CutoffScenario` builds a seeded workload (postings, some held open, one close), identical for both strategies.
+
+`make test` → `49 examples, 0 failures`. **Held:** the timed seeded comparison (`make m4 SEED=42` → reports/cutoff.md, with time to close and adjustment counts). It waits until the canary benchmark has finished, so the Mac's timings stay clean.
