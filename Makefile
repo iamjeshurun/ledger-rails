@@ -1,5 +1,5 @@
 COMPOSE = docker compose -p flagshipday2ledger
-.PHONY: up m1 m2 m3
+.PHONY: up m1 m2 m3 m4
 up:
 	$(COMPOSE) up -d --build
 m1:
@@ -27,3 +27,11 @@ test:
 	  p=ledgertest$$$$; docker compose -f compose.test.yaml -p $$p run --rm --build test; s=$$?; \
 	  docker compose -f compose.test.yaml -p $$p down -v >/dev/null 2>&1; exit $$s; \
 	fi
+
+# M4 timed comparison of cutoff strategies on a throwaway database: SEED=42 RUNS=10.
+SEED ?= 42
+RUNS ?= 10
+m4:
+	p=ledgerm4$$$$; docker compose -f compose.test.yaml -p $$p run --rm --build -e RAILS_MAX_THREADS=60 -e SEED=$(SEED) -e RUNS=$(RUNS) \
+	  -v "$(CURDIR)/reports:/app/reports" test sh -c 'bin/rails db:migrate >/dev/null && bin/rails cutoff:compare'; s=$$?; \
+	docker compose -f compose.test.yaml -p $$p down -v >/dev/null 2>&1; exit $$s
