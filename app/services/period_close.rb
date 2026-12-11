@@ -10,7 +10,39 @@ module PeriodClose
 
   module_function
 
-  def issue!(month)
+  STRATEGIES = %i[snapshot lock].freeze
+
+  def period_key(date_or_month)
+    month = date_or_month.is_a?(String) && date_or_month.length == 7 ? date_or_month : Date.parse(date_or_month.to_s).strftime("%Y-%m")
+    "period/#{month}"
+  end
+
+  def lock_period_shared(effective_date)
+    conn = ActiveRecord::Base.connection
+    conn.execute("SELECT pg_advisory_xact_lock_shared(hashtextextended(#{conn.quote(period_key(effective_date))}, 0))")
+  end
+
+  # M4 cutoff strategies:
+  #   :snapshot (default) - issue from whatever is committed now; in-flight postings to the period
+  #                         land later and are reported as adjustments in the next version.
+  #   :lock               - first take the period lock exclusively (waits for in-flight postings and
+  #                         holds off new ones), then issue; nothing in flight can be missed.
+  # The lock is session-level and taken before the REPEATABLE READ transaction starts, so the
+  # snapshot is taken after the wait.
+  def issue!(month, strategy: :snapshot)
+    raise ArgumentError, "unknown strategy #{strategy}" unless STRATEGIES.include?(strategy)
+    return issue_now!(month) if strategy == :snapshot
+    conn = ActiveRecord::Base.connection
+    key = conn.quote(period_key(month))
+    conn.execute("SELECT pg_advisory_lock(hashtextextended(#{key}, 0))")
+    begin
+      issue_now!(month)
+    ensure
+      conn.execute("SELECT pg_advisory_unlock(hashtextextended(#{key}, 0))")
+    end
+  end
+
+  def issue_now!(month)
     ActiveRecord::Base.transaction(isolation: :repeatable_read) do
       period = Period.for_month(month)
       period.lock!
